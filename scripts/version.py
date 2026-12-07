@@ -21,11 +21,13 @@ squash commit of the pull request N (the "(#N)" at the end of the title). A "# "
 file only when the marker of a merged commit is wrong: the history of develop does not change.
 
 --title adds the commit of a pull request after REV. For a pull request in a stack, give --title for each open pull
-request of the stack, from the bottom pull request to this pull request.
+request of the stack, from the bottom pull request to this pull request. --number gives the pull request number of
+each --title, in the same order: a line "#N" of the file replaces the marker of that title. --overrides reads the file
+at another commit, for example the commit of the pull request.
 
 Usage:
-    scripts/version.py version [--rev REV] [--title TITLE]... [--author LOGIN] [--repo OWNER/NAME] [--notes FILE]
-                               [--github-output FILE]
+    scripts/version.py version [--rev REV] [--title TITLE]... [--number N]... [--overrides REV] [--author LOGIN]
+                               [--repo OWNER/NAME] [--notes FILE] [--github-output FILE]
     scripts/version.py check-title TITLE
 """
 import argparse
@@ -150,14 +152,18 @@ def base_tag(rev):
     return None if best is None else (best[0], best[1])
 
 
-def history(rev):
-    """The base tag (or None), the base version and the commits after the base tag, oldest first."""
+def history(rev, bumps=None):
+    """The base tag (or None), the base version and the commits after the base tag, oldest first.
+
+    bumps: the bumps of scripts/bump-overrides.txt. None reads the file at the commit.
+    """
     base = base_tag(rev)
     span = f"{base[0]}..{rev}" if base else rev
     version = base[1] if base else Version(0, 0, 0)
     start = version
     commits = []
-    bumps = overrides(rev)
+    if bumps is None:
+        bumps = overrides(rev)
     log = git("log", "--reverse", "--topo-order", "--no-merges", "--format=%H%x1f%s%x1f%an%x1e", span)
     for record in log.split("\x1e"):
         record = record.strip()
@@ -209,9 +215,17 @@ def release_notes(base, start, commits, version, repo):
 
 
 def run_version(args):
-    base, start, commits = history(args.rev)
-    for title in args.title or ():
-        kind = marker(title, args.author or "")
+    titles = args.title or []
+    numbers = args.number or []
+    if len(numbers) > len(titles):
+        print("Give --number only for a --title.", file=sys.stderr)
+        return 2
+    bumps = overrides(args.overrides or args.rev)
+    base, start, commits = history(args.rev, bumps)
+    for index, title in enumerate(titles):
+        # The "(#N)" that GitHub adds to the squash commit of the pull request.
+        squash = f"{title} (#{numbers[index]})" if index < len(numbers) else title
+        kind = bump_of("0" * 40, squash, args.author or "", bumps)
         previous = commits[-1].version if commits else start
         commits.append(Commit("0" * 40, title, "", kind, previous.bump(kind)))
     version = commits[-1].version if commits else start
@@ -245,6 +259,10 @@ def main(argv=None):
     version.add_argument("--title", action="append",
                          help="the title of one more commit after REV, for a pull request. Give it one time for each "
                               "open pull request of a stack, the bottom one first")
+    version.add_argument("--number", type=int, action="append",
+                         help="the pull request number of each --title, in the same order")
+    version.add_argument("--overrides", metavar="REV",
+                         help="read scripts/bump-overrides.txt at this commit (default: REV)")
     version.add_argument("--author", help="the author of the commits of --title (dependabot[bot] counts as [patch])")
     version.add_argument("--repo", help="OWNER/NAME, for the link to all the changes in the notes")
     version.add_argument("--notes", help="write the release notes (Markdown) to this file")

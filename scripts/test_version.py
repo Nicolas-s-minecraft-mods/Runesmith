@@ -196,3 +196,35 @@ class HistoryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def version_of(self, *args):
+        out = os.path.join(self.tmp.name, "output.txt")
+        if os.path.exists(out):
+            os.remove(out)
+        self.assertEqual(0, version.main(["version", "--rev", "develop", *args, "--github-output", out]))
+        with open(out, encoding="utf-8") as lines:
+            return dict(line.strip().split("=", 1) for line in lines if "=" in line)["version"]
+
+    def test_overrides_of_the_pull_request(self):
+        self.commit("feat!: new save format [major] (#2)")
+        self.git("checkout", "-q", "-b", "pull-request")
+        self.write_overrides("#2 minor\n#5 none\n")
+        self.commit("ci: bump overrides [patch]")
+        self.git("checkout", "-q", "develop")
+        title = ("--title", "ci: bump overrides [patch]")
+        # The file of develop does not exist: the markers apply.
+        self.assertEqual("1.0.1", self.version_of(*title))
+        # The file of the pull request replaces the marker of #2. The pull request has no number: its marker applies.
+        self.assertEqual("0.2.1", self.version_of(*title, "--overrides", "pull-request"))
+        # The line "#5" replaces the marker of the pull request 5.
+        self.assertEqual("0.2.0", self.version_of(*title, "--number", "5", "--overrides", "pull-request"))
+
+    def test_numbers_of_a_stack(self):
+        self.write_overrides("#7 none\n")
+        self.commit("ci: bump overrides [patch] (#2)")
+        stack = ("--title", "feat: library [minor]", "--number", "6", "--title", "fix: brazier [patch]", "--number", "7")
+        # 0.1.1, then the pull request 6 gives 0.2.0, and the line "#7" replaces the marker of the pull request 7.
+        self.assertEqual("0.2.0", self.version_of(*stack))
+
+    def test_number_with_no_title(self):
+        self.assertEqual(2, version.main(["version", "--rev", "develop", "--number", "5"]))
