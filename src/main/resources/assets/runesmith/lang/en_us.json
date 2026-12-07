@@ -13,5 +13,6 @@
   "runesmith.configuration.repairDefaultBaseCost": "Default base cost of a repair",
   "runesmith.configuration.priorWorkPenalty": "Prior work penalty",
   "runesmith.configuration.levelCaps": "Level caps",
-  "runesmith.configuration.absoluteMaxLevel": "Absolute maximum level"
+  "runesmith.configuration.absoluteMaxLevel": "Absolute maximum level",
+  "runesmith.anvil.costShort": "Cost: %s"
 }

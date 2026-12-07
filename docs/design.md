@@ -19,6 +19,7 @@ Classes: `AnvilRules`, `AnvilCost`, `KeyedValues`, `MergeRule`.
 - A rename adds 1 level. Each incompatible enchantment adds 1 level. A book with only incompatible enchantments gives no result. An operation that changes nothing gives no result. The anvil still takes damage.
 - The anvil does not enchant a stack of more than one item. A cost above 32,767 levels gives no result: the menu sends the cost to the client as a short.
 - The client shows the cost in place of "Too Expensive!" (red when the player has too few levels). It shows a level with no translation as a number, for example "Efficiency 20".
+- The cost text and the label "Inventory" share one line of the anvil screen. When the full text ("Enchantment Cost: 513") covers the label, the screen shows a short text ("Cost: 513"). The class `CostLabelLayout` selects the text. The short text has the key `runesmith.anvil.costShort`.
 - The anvil recipes of other mods have priority: the listener of Runesmith runs last, and does nothing when another mod sets an output.
 - With `enabled = false`, the anvil is vanilla, and the levels above X have no number.
 - The listener runs on the server and on the client: the menu calculates its result on the two sides.
