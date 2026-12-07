@@ -30,8 +30,8 @@ class CostLabelLayoutTest {
      */
     static int width(String text) {
         int width = 0;
-        for (char c : text.toCharArray()) {
-            width += switch (c) {
+        for (int i = 0; i < text.length(); i++) {
+            width += switch (text.charAt(i)) {
                 case 'i', '!', '.', ',', ':', ';', '|', '\'' -> 2;
                 case 'l', '`' -> 3;
                 case ' ', 't', 'I', '[', ']', '(', ')', '{', '}', '"', '*' -> 4;
