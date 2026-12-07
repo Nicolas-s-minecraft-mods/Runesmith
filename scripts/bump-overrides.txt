@@ -6,3 +6,5 @@
 # The links and this file do not change the mod.
 #14 none
 #16 none
+# The checks of the pull requests do not change the mod.
+#19 none
