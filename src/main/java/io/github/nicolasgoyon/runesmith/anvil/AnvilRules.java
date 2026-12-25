@@ -9,7 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringUtil;
@@ -79,12 +79,12 @@ public final class AnvilRules {
 
     /**
      * Calculates the result, the cost and the material count of the anvil. Register this listener with
-     * {@link net.neoforged.bus.api.EventPriority#LOWEST}: the anvil recipes of other mods set their output first, and
-     * the listener does nothing when an output is set. When the anvil has no valid operation, the listener cancels
-     * the event: the result slot is then empty.
+     * {@link net.neoforged.bus.api.EventPriority#LOWEST}: the anvil recipes of other mods set their result first, and
+     * the listener does nothing when the result is not the vanilla result. When the anvil has no valid operation, the
+     * listener cancels the event: the result slot is then empty.
      */
     public static void onAnvilUpdate(AnvilUpdateEvent event) {
-        if (!isEnabled() || !event.getOutput().isEmpty()) {
+        if (!isEnabled() || hasOtherResult(event)) {
             return;
         }
         Operation operation = calculate(event.getLeft(), event.getRight(), event.getName(), event.getPlayer());
@@ -93,8 +93,15 @@ public final class AnvilRules {
             return;
         }
         event.setOutput(operation.result());
-        event.setCost(operation.cost());
+        event.setXpCost(operation.cost());
         event.setMaterialCost(operation.materialCount());
+    }
+
+    /** True if a listener of another mod changed the vanilla result, the cost or the material count. */
+    private static boolean hasOtherResult(AnvilUpdateEvent event) {
+        AnvilUpdateEvent.VanillaResult vanilla = event.getVanillaResult();
+        return event.getXpCost() != vanilla.xpCost() || event.getMaterialCost() != vanilla.materialCost()
+                || !ItemStack.matches(event.getOutput(), vanilla.output());
     }
 
     /**
@@ -129,7 +136,7 @@ public final class AnvilRules {
         boolean changed = false;
         boolean book = !right.isEmpty() && right.has(DataComponents.STORED_ENCHANTMENTS);
         if (!right.isEmpty()) {
-            if (result.isDamageableItem() && result.getItem().isValidRepairItem(left, right)) {
+            if (result.isDamageableItem() && left.isValidRepairItem(right)) {
                 materialCount = AnvilCost.materialUnits(result.getDamageValue(), result.getMaxDamage(),
                         right.getCount());
                 if (materialCount <= 0) {
@@ -177,7 +184,7 @@ public final class AnvilRules {
             cost++;
             changed = true;
         }
-        if (!changed || (book && !result.isBookEnchantable(right))) {
+        if (!changed) {
             return null;
         }
         int penalty = 0;
@@ -280,19 +287,19 @@ public final class AnvilRules {
     private static int repairBase(ItemStack item) {
         KeyedValues bases = tables().bases();
         for (Map.Entry<String, Integer> entry : bases.ids().entrySet()) {
-            ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
+            Identifier id = Identifier.tryParse(entry.getKey());
             if (id != null && BuiltInRegistries.ITEM.containsKey(id)
-                    && item.getItem().isValidRepairItem(item, new ItemStack(BuiltInRegistries.ITEM.get(id)))) {
+                    && item.isValidRepairItem(new ItemStack(BuiltInRegistries.ITEM.getValue(id)))) {
                 return entry.getValue();
             }
         }
         for (Map.Entry<String, Integer> entry : bases.tags().entrySet()) {
-            ResourceLocation id = ResourceLocation.tryParse(entry.getKey());
+            Identifier id = Identifier.tryParse(entry.getKey());
             if (id == null) {
                 continue;
             }
             for (Holder<Item> material : BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, id))) {
-                if (item.getItem().isValidRepairItem(item, new ItemStack(material))) {
+                if (item.isValidRepairItem(new ItemStack(material))) {
                     return entry.getValue();
                 }
             }
@@ -302,13 +309,13 @@ public final class AnvilRules {
 
     /** The value of an enchantment in a table: by id first, then by the first tag that has the enchantment. */
     private static int value(KeyedValues values, Holder<Enchantment> enchantment, int fallback) {
-        String id = enchantment.unwrapKey().map(key -> key.location().toString()).orElse("");
+        String id = enchantment.unwrapKey().map(key -> key.identifier().toString()).orElse("");
         Integer byId = values.ids().get(id);
         if (byId != null) {
             return byId;
         }
         for (Map.Entry<String, Integer> entry : values.tags().entrySet()) {
-            ResourceLocation tag = ResourceLocation.tryParse(entry.getKey());
+            Identifier tag = Identifier.tryParse(entry.getKey());
             if (tag != null && enchantment.is(TagKey.create(Registries.ENCHANTMENT, tag))) {
                 return entry.getValue();
             }

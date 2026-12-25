@@ -86,7 +86,7 @@ final class TestSupport {
         // The default game mode of the GameTest server is creative.
         player.setGameMode(GameType.SURVIVAL);
         Vec3 absolute = helper.absoluteVec(position);
-        player.moveTo(absolute.x, absolute.y, absolute.z);
+        player.snapTo(absolute.x, absolute.y, absolute.z);
         logOutAtEnd(helper, player);
         return player;
     }
@@ -119,13 +119,13 @@ final class TestSupport {
     }
 
     private static void logOut(ServerPlayer player) {
-        PlayerList players = player.server.getPlayerList();
+        PlayerList players = player.level().getServer().getPlayerList();
         ServerPlayer online = players.getPlayer(player.getUUID());
         if (online != null && online != player) {
             return;
         }
-        if (players.getOps().get(player.getGameProfile()) != null) {
-            players.getOps().remove(player.getGameProfile());
+        if (players.getOps().get(player.nameAndId()) != null) {
+            players.getOps().remove(player.nameAndId());
         }
         if (online == player) {
             players.remove(player);

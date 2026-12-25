@@ -1,20 +1,17 @@
 package io.github.nicolasgoyon.runesmith.gametest;
 
-import io.github.nicolasgoyon.runesmith.Runesmith;
 import io.github.nicolasgoyon.runesmith.config.RunesmithConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AnvilMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -28,16 +25,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * In-game tests for the anvil with the default config: vanilla merge rule with no level cap, exponential enchantment
  * cost (k = 0.5), repair cost with no prior work penalty. A mock player uses an anvil menu, and takes the result as a click
  * does. The tests use the template {@code runesmith:bench}.
  */
-@GameTestHolder(Runesmith.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class AnvilGameTests {
     private static final BlockPos ANVIL = new BlockPos(2, 1, 2);
 
@@ -211,7 +204,7 @@ public final class AnvilGameTests {
         menu.getSlot(0).set(new ItemStack(Items.DIAMOND_PICKAXE));
         menu.getSlot(1).set(book(helper, Enchantments.UNBREAKING, 3));
         assertCost(helper, menu, 9);
-        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
         helper.assertTrue(menu.getCarried().isEmpty(), "The player takes the result with too few levels");
         helper.assertTrue(player.experienceLevel == 5, "The player loses levels");
         helper.assertTrue(menu.getSlot(0).getItem().is(Items.DIAMOND_PICKAXE)
@@ -306,9 +299,9 @@ public final class AnvilGameTests {
         menu.getSlot(0).set(new ItemStack(Items.DIAMOND_PICKAXE));
         menu.getSlot(1).set(book(helper, Enchantments.UNBREAKING, 3));
         assertCost(helper, menu, 9);
-        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, player);
         int pickaxes = 0;
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.is(Items.DIAMOND_PICKAXE)) {
                 pickaxes++;
                 helper.assertTrue(level(helper, stack, Enchantments.UNBREAKING) == 3, "The pickaxe has no Unbreaking");
@@ -324,7 +317,7 @@ public final class AnvilGameTests {
 
     /**
      * The anvil recipe of another mod (a test listener: dirt + stick gives a diamond for 3 levels) keeps its output:
-     * the listener of Runesmith runs last and does nothing when an output is set.
+     * the listener of Runesmith runs last and does nothing when the result is not the vanilla result.
      */
     @GameTest(template = "bench", batch = "runesmith_anvil")
     public static void recipeOfAnotherModStays(GameTestHelper helper) {
@@ -384,7 +377,7 @@ public final class AnvilGameTests {
     private static void testRecipe(AnvilUpdateEvent event) {
         if (event.getLeft().is(Items.DIRT) && event.getRight().is(Items.STICK)) {
             event.setOutput(new ItemStack(Items.DIAMOND));
-            event.setCost(3);
+            event.setXpCost(3);
             event.setMaterialCost(1);
         }
     }
@@ -408,7 +401,7 @@ public final class AnvilGameTests {
 
     /** Takes the result with a click, as a player does, and gives the item that the player holds. */
     private static ItemStack take(GameTestHelper helper, AnvilMenu menu, ServerPlayer player) {
-        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
+        menu.clicked(AnvilMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
         ItemStack carried = menu.getCarried();
         helper.assertFalse(carried.isEmpty(), "The player cannot take the result");
         menu.setCarried(ItemStack.EMPTY);
@@ -421,7 +414,7 @@ public final class AnvilGameTests {
     }
 
     private static Holder<Enchantment> enchantment(GameTestHelper helper, ResourceKey<Enchantment> key) {
-        return helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key);
+        return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
     }
 
     private static ItemStack enchanted(GameTestHelper helper, Item item,
@@ -432,7 +425,7 @@ public final class AnvilGameTests {
     }
 
     private static ItemStack book(GameTestHelper helper, ResourceKey<Enchantment> key, int level) {
-        return EnchantedBookItem.createForEnchantment(new EnchantmentInstance(enchantment(helper, key), level));
+        return EnchantmentHelper.createBook(new EnchantmentInstance(enchantment(helper, key), level));
     }
 
     private static int level(GameTestHelper helper, ItemStack stack, ResourceKey<Enchantment> key) {

@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AnvilMenu;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,17 +27,17 @@ abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> {
     /** Translation key of the short cost text. */
     private static final String SHORT_COST_KEY = "runesmith.anvil.costShort";
 
-    private AnvilScreenMixin(AnvilMenu menu, Inventory inventory, Component title, ResourceLocation background) {
+    private AnvilScreenMixin(AnvilMenu menu, Inventory inventory, Component title, Identifier background) {
         super(menu, inventory, title, background);
     }
 
-    @ModifyConstant(method = "renderLabels", constant = @Constant(intValue = 40))
+    @ModifyConstant(method = "extractLabels", constant = @Constant(intValue = 40))
     private int runesmith$noTooExpensive(int limit) {
         return AnvilRules.isEnabled() ? Integer.MAX_VALUE : limit;
     }
 
     @Redirect(
-            method = "renderLabels",
+            method = "extractLabels",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/network/chat/Component;translatable(Ljava/lang/String;[Ljava/lang/Object;)"
