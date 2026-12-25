@@ -1,6 +1,6 @@
 {
   "runesmith.name": "Runesmith",
-  "fml.menu.mods.info.description.runesmith": "Équilibrage des enchantements, avec une enclume sans limite de niveau.",
+  "neoforge.screen.mods.info.description.runesmith": "Équilibrage des enchantements, avec une enclume sans limite de niveau.",
   "runesmith.configuration.title": "Configuration de Runesmith",
   "runesmith.configuration.anvil": "Enclume",
   "runesmith.configuration.anvilEnabled": "Utiliser les règles de l'enclume",

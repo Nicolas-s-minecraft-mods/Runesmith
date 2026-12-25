@@ -1,6 +1,6 @@
 {
   "runesmith.name": "Runesmith",
-  "fml.menu.mods.info.description.runesmith": "Balance of the enchantments, with an anvil that has no level cap.",
+  "neoforge.screen.mods.info.description.runesmith": "Balance of the enchantments, with an anvil that has no level cap.",
   "runesmith.configuration.title": "Runesmith configuration",
   "runesmith.configuration.anvil": "Anvil",
   "runesmith.configuration.anvilEnabled": "Use the anvil rules",
