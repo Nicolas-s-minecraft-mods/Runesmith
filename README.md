@@ -6,8 +6,8 @@ NeoForge mod: balance of the enchantments, with an anvil that has no level cap.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/Nicolas-s-minecraft-mods/Runesmith/build.yml?branch=develop&label=build)](https://github.com/Nicolas-s-minecraft-mods/Runesmith/actions/workflows/build.yml)
 [![CurseForge](https://img.shields.io/curseforge/dt/1825645?logo=curseforge&label=curseforge)](https://www.curseforge.com/projects/1825645)
-![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-62B47A)
-![NeoForge](https://img.shields.io/badge/NeoForge-21.1-E68C37)
+![Minecraft 26.1.2](https://img.shields.io/badge/Minecraft-26.1.2-62B47A)
+![NeoForge](https://img.shields.io/badge/NeoForge-26.1-E68C37)
 [![License: MIT](https://img.shields.io/github/license/Nicolas-s-minecraft-mods/Runesmith)](LICENSE)
 
 ## State

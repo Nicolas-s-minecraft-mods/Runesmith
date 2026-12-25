@@ -1,15 +1,10 @@
 package io.github.nicolasgoyon.runesmith.gametest;
 
 import io.github.nicolasgoyon.runesmith.Runesmith;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** In-game tests for the start of the mod. */
-@GameTestHolder(Runesmith.MOD_ID)
-@PrefixGameTestTemplate(false)
 public final class StartupGameTests {
     private StartupGameTests() {
     }
